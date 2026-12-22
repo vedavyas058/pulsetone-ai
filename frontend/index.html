@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseTone — Local Browser Sentiment Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131b2e;
+      --surface-alt: #0f1626;
+      --surface-hover: #1b2640;
+      --border: #253352;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.22);
+      --positive: #10b981;
+      --positive-bg: rgba(16, 185, 129, 0.14);
+      --negative: #f43f5e;
+      --negative-bg: rgba(244, 63, 94, 0.14);
+      --radius: 14px;
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 40%),
+        radial-gradient(circle at 88% 88%, rgba(16, 185, 129, 0.07), transparent 40%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      line-height: 1.55;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .badge-muted {
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border-color: var(--border);
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .notice {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 1.35rem;
+    }
+
+    .notice strong {
+      color: var(--text);
+    }
+
+    .examples-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .chip:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+
+    .chip:focus-visible,
+    .btn:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .input-wrap {
+      position: relative;
+      margin-bottom: 0.9rem;
+    }
+
+    label.sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      resize: vertical;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      transition: border-color var(--transition);
+    }
+
+    textarea:hover {
+      border-color: #33466e;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+    }
+
+    kbd {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.08rem 0.35rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--text);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.78rem 1.4rem;
+      border-radius: var(--radius);
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform var(--transition), opacity var(--transition), background var(--transition);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0b0f19;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      opacity: 0.94;
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .panel {
+      display: none;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      padding: 1.15rem;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .panel.visible {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .panel-error {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: var(--negative-bg);
+    }
+
+    .error-title {
+      font-weight: 700;
+      color: var(--negative);
+      margin-bottom: 0.3rem;
+    }
+
+    .error-msg {
+      font-size: 0.9rem;
+      color: var(--text);
+      margin-bottom: 0.85rem;
+    }
+
+    .result-positive {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: var(--positive-bg);
+    }
+
+    .result-negative {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: var(--negative-bg);
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .result-label {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .result-positive .result-label { color: var(--positive); }
+    .result-negative .result-label { color: var(--negative); }
+
+    .result-score {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .confidence-fill-pos { background: var(--positive); }
+    .confidence-fill-neg { background: var(--negative); }
+
+    .result-meta {
+      margin-top: 0.7rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(11, 15, 25, 0.3);
+      border-top-color: #0b0f19;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    footer {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 520px) {
+      .app { padding: 1.35rem; }
+      h1 { font-size: 1.45rem; }
+      .actions .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="PulseTone Local Sentiment Analyzer">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span id="app-name">PulseTone</span>
+      </div>
+      <div class="status-pills">
+        <span class="badge">Inference: Browser</span>
+        <span class="badge badge-muted" id="config-status">Config: loading…</span>
+      </div>
+    </header>
+
+    <h1>English Sentiment Analyzer</h1>
+    <p class="subtitle">
+      Classify English text as Positive or Negative with a confidence score using an open-source Hugging Face Transformer directly in your browser.
+    </p>
+
+    <div class="notice">
+      <strong>How it works:</strong> The Vercel serverless backend (<code>/api/config</code>) only supplies app configuration and sample prompts. The first time you click <em>Analyze</em>, your browser downloads and caches the model from Hugging Face, and <strong>all sentiment inference runs locally in the browser</strong>—not on the backend. No API keys are used.
+    </div>
+
+    <div class="examples-row" id="examples-row" role="group" aria-label="Sample texts">
+      <span>Try an example:</span>
+    </div>
+
+    <div class="input-wrap">
+      <label for="text-input" class="sr-only">English text to analyze</label>
+      <textarea
+        id="text-input"
+        placeholder="Type or paste English text here..."
+        maxlength="2000"
+        spellcheck="true"
+      ></textarea>
+      <div class="meta-row">
+        <span><kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> to analyze · <kbd>Esc</kbd> to clear</span>
+        <span id="char-count">0 / 2000</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="analyze-btn" class="btn btn-primary">
+        <span id="analyze-label">Analyze Sentiment</span>
+      </button>
+      <button type="button" id="clear-btn" class="btn btn-secondary">Clear</button>
+    </div>
+
+    <section id="progress-panel" class="panel" role="status" aria-live="polite">
+      <div class="progress-header">
+        <span id="progress-label">Initializing Transformers.js…</span>
+        <strong id="progress-pct">0%</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </section>
+
+    <section id="error-panel" class="panel panel-error" role="alert" aria-live="assertive">
+      <div class="error-title">Something went wrong</div>
+      <p class="error-msg" id="error-msg"></p>
+      <button type="button" id="retry-btn" class="btn btn-secondary">Retry</button>
+    </section>
+
+    <section id="result-panel" class="panel" role="status" aria-live="polite">
+      <div class="result-top">
+        <div class="result-label" id="result-label">—</div>
+        <div class="result-score" id="result-score">0.0%</div>
+      </div>
+      <div class="progress-track" aria-label="Confidence meter">
+        <div class="progress-fill" id="confidence-fill"></div>
+      </div>
+      <div class="result-meta">
+        <span>Model: <strong id="active-model-id">Xenova/distilbert-base-uncased-finetuned-sst-2-english</strong></span>
+        <span id="result-time"></span>
+      </div>
+    </section>
+
+    <footer>
+      Frontend: <code>frontend/index.html</code> · Serverless config: <code>/api/config</code> · Zero secrets
+    </footer>
+  </main>
+
+  <script type="module">
+    const FALLBACK_CONFIG = {
+      appName: "PulseTone",
+      modelId: "Xenova/distilbert-base-uncased-finetuned-sst-2-english",
+      transformersCdn: "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2",
+      maxChars: 2000,
+      samples: [
+        {
+          label: "Positive",
+          text: "I absolutely love how fast and private this browser-based AI tool feels!"
+        },
+        {
+          label: "Negative",
+          text: "The update broke my workflow and customer support never responded."
+        },
+        {
+          label: "Mixed",
+          text: "The design looks clean, though loading took a bit longer than expected."
+        }
+      ]
+    };
+
+    let config = { ...FALLBACK_CONFIG };
+    let classifier = null;
+    let isBusy = false;
+
+    const appNameEl = document.getElementById("app-name");
+    const configStatusEl = document.getElementById("config-status");
+    const examplesRow = document.getElementById("examples-row");
+    const textInput = document.getElementById("text-input");
+    const charCount = document.getElementById("char-count");
+    const analyzeBtn = document.getElementById("analyze-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const retryBtn = document.getElementById("retry-btn");
+    const activeModelIdEl = document.getElementById("active-model-id");
+
+    const progressPanel = document.getElementById("progress-panel");
+    const progressLabel = document.getElementById("progress-label");
+    const progressPct = document.getElementById("progress-pct");
+    const progressFill = document.getElementById("progress-fill");
+
+    const errorPanel = document.getElementById("error-panel");
+    const errorMsg = document.getElementById("error-msg");
+
+    const resultPanel = document.getElementById("result-panel");
+    const resultLabel = document.getElementById("result-label");
+    const resultScore = document.getElementById("result-score");
+    const confidenceFill = document.getElementById("confidence-fill");
+    const resultTime = document.getElementById("result-time");
+
+    function updateCharCount() {
+      charCount.textContent = `${textInput.value.length} / ${config.maxChars}`;
+    }
+
+    function renderSamples(samples) {
+      examplesRow.innerHTML = "<span>Try an example:</span>";
+      samples.forEach((sample) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = sample.label;
+        btn.addEventListener("click", () => {
+          if (isBusy) return;
+          textInput.value = sample.text;
+          updateCharCount();
+          textInput.focus();
+        });
+        examplesRow.appendChild(btn);
+      });
+    }
+
+    async function loadRemoteConfig() {
+      try {
+        const res = await fetch("/api/config");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        config = {
+          appName: data.appName || FALLBACK_CONFIG.appName,
+          modelId: data.modelId || FALLBACK_CONFIG.modelId,
+          transformersCdn: data.transformersCdn || FALLBACK_CONFIG.transformersCdn,
+          maxChars: Number(data.maxChars) || FALLBACK_CONFIG.maxChars,
+          samples: Array.isArray(data.samples) && data.samples.length ? data.samples : FALLBACK_CONFIG.samples
+        };
+        configStatusEl.textContent = "Config: /api/config";
+      } catch (err) {
+        console.warn("Using fallback config:", err);
+        configStatusEl.textContent = "Config: fallback";
+      }
+
+      appNameEl.textContent = config.appName;
+      activeModelIdEl.textContent = config.modelId;
+      textInput.maxLength = config.maxChars;
+      updateCharCount();
+      renderSamples(config.samples);
+    }
+
+    function hidePanels() {
+      progressPanel.classList.remove("visible");
+      errorPanel.classList.remove("visible");
+      resultPanel.classList.remove("visible", "result-positive", "result-negative");
+    }
+
+    function setBusy(busy, label = "Analyze Sentiment") {
+      isBusy = busy;
+      analyzeBtn.disabled = busy;
+      clearBtn.disabled = busy;
+      if (busy) {
+        analyzeBtn.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${label}</span>`;
+      } else {
+        analyzeBtn.innerHTML = `<span id="analyze-label">${label}</span>`;
+      }
+    }
+
+    function showError(message) {
+      hidePanels();
+      errorMsg.textContent = message;
+      errorPanel.classList.add("visible");
+    }
+
+    function updateProgress(info) {
+      progressPanel.classList.add("visible");
+      if (info.status === "progress") {
+        const pct = Math.max(0, Math.min(100, Math.round(info.progress || 0)));
+        const fileName = info.file ? info.file.split("/").pop() : "model";
+        progressLabel.textContent = `Downloading ${fileName}…`;
+        progressPct.textContent = `${pct}%`;
+        progressFill.style.width = `${pct}%`;
+      } else if (info.status === "initiate") {
+        const fileName = info.file ? info.file.split("/").pop() : "model";
+        progressLabel.textContent = `Preparing ${fileName}…`;
+      } else if (info.status === "done") {
+        progressLabel.textContent = "Cached locally. Finishing setup…";
+        progressPct.textContent = "100%";
+        progressFill.style.width = "100%";
+      } else if (info.status === "ready") {
+        progressLabel.textContent = "Model ready — analyzing text…";
+        progressPct.textContent = "100%";
+        progressFill.style.width = "100%";
+      }
+    }
+
+    async function loadModel() {
+      if (classifier) return classifier;
+
+      setBusy(true, "Loading model…");
+      progressPanel.classList.add("visible");
+      progressLabel.textContent = "Loading Transformers.js library…";
+      progressPct.textContent = "0%";
+      progressFill.style.width = "8%";
+
+      const { pipeline } = await import(config.transformersCdn);
+      classifier = await pipeline("sentiment-analysis", config.modelId, {
+        progress_callback: updateProgress
+      });
+
+      return classifier;
+    }
+
+    async function runAnalysis() {
+      if (isBusy) return;
+
+      const text = textInput.value.trim();
+      if (!text) {
+        showError("Please enter some English text before clicking Analyze.");
+        textInput.focus();
+        return;
+      }
+
+      hidePanels();
+
+      try {
+        const pipe = await loadModel();
+        setBusy(true, "Analyzing…");
+        const start = performance.now();
+        const output = await pipe(text);
+        const elapsedMs = Math.round(performance.now() - start);
+
+        const top = Array.isArray(output) ? output[0] : output;
+        const label = String(top?.label || "UNKNOWN").toUpperCase();
+        const confidence = Math.max(0, Math.min(1, Number(top?.score || 0)));
+        const pctText = `${(confidence * 100).toFixed(1)}%`;
+
+        hidePanels();
+        resultLabel.textContent = label === "POSITIVE" ? "Positive" : label === "NEGATIVE" ? "Negative" : label;
+        resultScore.textContent = `${pctText} confidence`;
+        confidenceFill.style.width = `${(confidence * 100).toFixed(1)}%`;
+        confidenceFill.className = `progress-fill ${label === "POSITIVE" ? "confidence-fill-pos" : "confidence-fill-neg"}`;
+        resultTime.textContent = `Local inference: ${elapsedMs} ms`;
+        resultPanel.classList.add("visible", label === "POSITIVE" ? "result-positive" : "result-negative");
+      } catch (err) {
+        console.error("Sentiment analysis error:", err);
+        showError(
+          "Could not load the model or run analysis. Check your internet connection for the first-time download and click Retry."
+        );
+      } finally {
+        setBusy(false, "Analyze Sentiment");
+      }
+    }
+
+    function clearAll() {
+      if (isBusy) return;
+      textInput.value = "";
+      updateCharCount();
+      hidePanels();
+      textInput.focus();
+    }
+
+    textInput.addEventListener("input", updateCharCount);
+    analyzeBtn.addEventListener("click", runAnalysis);
+    retryBtn.addEventListener("click", runAnalysis);
+    clearBtn.addEventListener("click", clearAll);
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runAnalysis();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        clearAll();
+      }
+    });
+
+    loadRemoteConfig();
+  </script>
+</body>
+</html>
